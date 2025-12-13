@@ -8,11 +8,10 @@ import io.grpc.ManagedChannelBuilder;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import jakarta.annotation.PostConstruct;
+import javax.annotation.PostConstruct;
 
-@Component
+@Component // when we want springboot to maintain its lifecycle
 public class GrpcClient {
-
 
     @Value("${grpc.server.port:9090}")
     private int grpcServerPort;
@@ -22,24 +21,22 @@ public class GrpcClient {
 
     private ManagedChannel channel;
 
-    private RideServiceGrpc.RideServiceBlockingStub rideServiceBlockingStub;
-
+    private RideServiceGrpc.RideServiceBlockingStub blockingStub;
 
     @PostConstruct
-    public void init(){
+    public void init() {
         channel = ManagedChannelBuilder.forAddress(grpcServerHost, grpcServerPort)
                 .usePlaintext().build();
-
-        rideServiceBlockingStub = RideServiceGrpc.newBlockingStub(channel);
+        blockingStub = RideServiceGrpc.newBlockingStub(channel);
     }
 
-    public boolean acceptRide(Integer driverId,Integer bookingId){
+    public boolean acceptRide(Long bookingId, Long driverId){
         RideAcceptanceRequest request = RideAcceptanceRequest.newBuilder()
-                .setDriverId(driverId)
                 .setBookingId(bookingId)
+                .setDriverId(driverId)
                 .build();
 
-        RideAcceptanceResponse response = rideServiceBlockingStub.acceptRide(request); // This is the place where u make the grpc call
+        RideAcceptanceResponse response = blockingStub.acceptRide(request);
         return response.getSuccess();
     }
 
